@@ -1,0 +1,31 @@
+# Portainer stack for CineCalendar. Replace /path/to/cinecalendar/data with your own folder.
+#
+# Keep /data on local disk, never on an SMB or NFS share: SQLite's locking doesn't work reliably over a network.
+#
+# Stack environment variables:
+#   CINECALENDAR_API_TOKEN      showtimes-api.com token. Required for listings.
+#   CINECALENDAR_ALLOWED_HOSTS  host names the app answers, separated by semicolons. Set it before exposing the app.
+#   CINECALENDAR_PORT           host port. Default 8095.
+#   CINECALENDAR_TAG            image tag. Default "latest". Set to a build such as "sha-1a2b3c4" to roll back.
+#   CINECALENDAR_OIDC_AUTHORITY, CINECALENDAR_OIDC_CLIENT_ID, CINECALENDAR_OIDC_CLIENT_SECRET
+#                               Pocket ID, optional. Leave them out for password sign-in only.
+
+services:
+  cinecalendar:
+    image: ghcr.io/thelaw51/cinecalendar:${CINECALENDAR_TAG:-latest}
+    container_name: cinecalendar
+    restart: unless-stopped
+    environment:
+      Showtimes__ApiToken: ${CINECALENDAR_API_TOKEN:-}
+      AllowedHosts: ${CINECALENDAR_ALLOWED_HOSTS:-*}
+      Oidc__Authority: ${CINECALENDAR_OIDC_AUTHORITY:-}
+      Oidc__ClientId: ${CINECALENDAR_OIDC_CLIENT_ID:-}
+      Oidc__ClientSecret: ${CINECALENDAR_OIDC_CLIENT_SECRET:-}
+    ports:
+      - "${CINECALENDAR_PORT:-8095}:8080"
+    volumes:
+      - /path/to/cinecalendar/data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
