@@ -1,0 +1,56 @@
+{
+ "meta": {
+  "per_page": 50,
+  "total_count": 4,
+  "next_cursor": null,
+  "data_as_of": {
+   "GB": "2026-12-26T22:01:59Z"
+  }
+ },
+ "data": [
+  {
+   "id": 101,
+   "title": "The Lighthouse Heist",
+   "original_title": "The Lighthouse Heist",
+   "showtimes_count": 9,
+   "imdb_id": null,
+   "tmdb_id": null,
+   "release_year": 2026,
+   "runtime": 150,
+   "original_language": "eng"
+  },
+  {
+   "id": 102,
+   "title": "Penguins in Space",
+   "original_title": "Penguins in Space",
+   "showtimes_count": 9,
+   "imdb_id": null,
+   "tmdb_id": null,
+   "release_year": 2026,
+   "runtime": 98,
+   "original_language": "eng"
+  },
+  {
+   "id": 103,
+   "title": "Monsoon Letters",
+   "original_title": "Monsoon Letters",
+   "showtimes_count": 9,
+   "imdb_id": null,
+   "tmdb_id": null,
+   "release_year": 2026,
+   "runtime": 197,
+   "original_language": "eng"
+  },
+  {
+   "id": 104,
+   "title": "Opera Live: The Example",
+   "original_title": "Opera Live: The Example",
+   "showtimes_count": 9,
+   "imdb_id": null,
+   "tmdb_id": null,
+   "release_year": 2026,
+   "runtime": null,
+   "original_language": "eng"
+  }
+ ]
+}

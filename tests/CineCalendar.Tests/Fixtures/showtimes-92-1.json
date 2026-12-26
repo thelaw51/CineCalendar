@@ -1,0 +1,106 @@
+{
+ "meta": {
+  "per_page": 50,
+  "total_count": 60,
+  "next_cursor": "show2",
+  "data_as_of": {
+   "GB": "2026-12-26T22:01:59Z"
+  }
+ },
+ "data": [
+  {
+   "id": 1,
+   "cinema_id": 92,
+   "film_ids": [
+    101
+   ],
+   "starts_at": "2026-12-27T10:00:00+00:00",
+   "sold_out": false,
+   "last_seen_at": "2026-12-27T02:55:47+00:00",
+   "booking_link": "https://example.com/book/1",
+   "listing_page_link": null,
+   "chain": "cineworld",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "on_sale_from": null,
+   "auditorium": "6",
+   "audio_languages": [
+    "eng"
+   ],
+   "subtitle_languages": [],
+   "country": "GB",
+   "currency": "GBP"
+  },
+  {
+   "id": 2,
+   "cinema_id": 92,
+   "film_ids": [
+    102
+   ],
+   "starts_at": "2026-12-27T14:30:00+00:00",
+   "sold_out": false,
+   "last_seen_at": "2026-12-27T02:55:47+00:00",
+   "booking_link": "https://example.com/book/2",
+   "listing_page_link": null,
+   "chain": "cineworld",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "on_sale_from": null,
+   "auditorium": "2",
+   "audio_languages": [
+    "eng"
+   ],
+   "subtitle_languages": [],
+   "country": "GB",
+   "currency": "GBP"
+  },
+  {
+   "id": 3,
+   "cinema_id": 92,
+   "film_ids": [
+    101
+   ],
+   "starts_at": "2026-12-27T19:40:00+00:00",
+   "sold_out": false,
+   "last_seen_at": "2026-12-27T02:55:47+00:00",
+   "booking_link": "https://example.com/book/3",
+   "listing_page_link": null,
+   "chain": "cineworld",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "on_sale_from": null,
+   "auditorium": "6",
+   "audio_languages": [
+    "eng"
+   ],
+   "subtitle_languages": [],
+   "country": "GB",
+   "currency": "GBP"
+  },
+  {
+   "id": 4,
+   "cinema_id": 92,
+   "film_ids": [
+    103
+   ],
+   "starts_at": "2026-12-27T18:00:00+00:00",
+   "sold_out": false,
+   "last_seen_at": "2026-12-27T02:55:47+00:00",
+   "booking_link": "https://example.com/book/4",
+   "listing_page_link": null,
+   "chain": "cineworld",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "on_sale_from": null,
+   "auditorium": "3",
+   "audio_languages": [
+    "hin"
+   ],
+   "subtitle_languages": [
+    "eng"
+   ],
+   "country": "GB",
+   "currency": "GBP"
+  }
+ ]
+}

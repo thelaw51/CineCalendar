@@ -1,0 +1,5 @@
+{
+ "message": "Weekly limit exceeded. Free allows 200 requests in any 7 days, and your account has made them.",
+ "reset_at": "2026-12-30T12:00:00Z",
+ "upgrade_url": "https://example.com/pricing"
+}

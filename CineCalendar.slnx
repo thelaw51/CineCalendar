@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/CineCalendar/CineCalendar.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CineCalendar.Tests/CineCalendar.Tests.csproj" />
+  </Folder>
 </Solution>

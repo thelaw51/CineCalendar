@@ -1,0 +1,51 @@
+{
+ "meta": {
+  "per_page": 50,
+  "total_count": 5,
+  "next_cursor": "cinemas2",
+  "data_as_of": {
+   "GB": "2026-12-26T22:01:59Z"
+  }
+ },
+ "data": [
+  {
+   "id": 92,
+   "chain": "cineworld",
+   "name": "Weston Supermare",
+   "address": "1 Example Walk, Weston-super-Mare, AB1 2CD",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "link": "https://example.com/cinemas/92",
+   "google_place_id": null,
+   "closed": false,
+   "country": "GB",
+   "currency": "GBP"
+  },
+  {
+   "id": 58,
+   "chain": "cineworld",
+   "name": "The O2",
+   "address": "2 Example Way, London, AB2 3CD",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "link": "https://example.com/cinemas/58",
+   "google_place_id": null,
+   "closed": false,
+   "country": "GB",
+   "currency": "GBP"
+  },
+  {
+   "id": 77,
+   "chain": "cineworld",
+   "name": "Oldtown",
+   "address": "3 Shut Street, Oldtown, AB3 4CD",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "link": "https://example.com/cinemas/77",
+   "google_place_id": null,
+   "closed": true,
+   "country": "GB",
+   "currency": "GBP"
+  }
+ ]
+}
