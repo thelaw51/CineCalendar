@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "CineCalendar": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5238",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DataDirectory": "../../.local/data"
+      }
+    }
+  }
+}

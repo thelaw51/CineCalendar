@@ -1,0 +1,7 @@
+@inherits LayoutComponentBase
+
+@* Shared by every page. Each page supplies its own PageHeader, because each needs its own way back. *@
+<MudThemeProvider Theme="AppTheme.Theme" />
+<MediaThemeProvider Theme="AppTheme.Theme" IsDarkMode="true" Media="(prefers-color-scheme: dark)" />
+
+@Body

@@ -1,0 +1,69 @@
+@* A month as a grid of links, one per day, with the number of films on each. *@
+<MudPaper Elevation="0" Outlined="true" Class="month" id="calendar">
+    <div class="month-bar">
+        @if (View.Month > CalendarView.FirstOf(Today))
+        {
+            <MudIconButton Icon="@Icons.Material.Rounded.ChevronLeft" Href="@View.MonthLink(-1)" aria-label="Previous month" />
+        }
+        else
+        {
+            <span class="month-gap"></span>
+        }
+        <MudText Typo="Typo.h2" Align="Align.Center" Class="flex-grow-1">@Display.Month(View.Month)</MudText>
+        @if (LastDay >= View.Month.AddMonths(1))
+        {
+            <MudIconButton Icon="@Icons.Material.Rounded.ChevronRight" Href="@View.MonthLink(1)" aria-label="Next month" />
+        }
+        else
+        {
+            <span class="month-gap"></span>
+        }
+    </div>
+
+    <div class="month-grid" aria-hidden="true">
+        @foreach (var name in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+        {
+            <MudText Typo="Typo.caption" Align="Align.Center" Class="mud-text-secondary">@name</MudText>
+        }
+    </div>
+    <div class="month-grid">
+        @foreach (var cell in View.Cells(Today))
+        {
+            if (cell is not { } day)
+            {
+                <span></span>
+            }
+            else if (day < Today)
+            {
+                <span class="day past">@day.Day</span>
+            }
+            else
+            {
+                var count = Counts.GetValueOrDefault(day);
+                <a class="@DayClass(day, count)" href="@View.DayLink(day)" aria-current="@(day == View.Day ? "date" : null)"
+                   aria-label="@($"{Display.LongDay(day)}, {Display.Films(count)}")">
+                    <span class="day-number">@day.Day</span>
+                    <span class="day-count">@(count == 0 ? "–" : count)</span>
+                </a>
+            }
+        }
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public CalendarView View { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public DateOnly Today { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<DateOnly, int> Counts { get; set; } = null!;
+
+    /// <summary>The last day with listings. There's no next month link past it.</summary>
+    [Parameter]
+    public DateOnly? LastDay { get; set; }
+
+    private string DayClass(DateOnly day, int count) =>
+        "day" + (day == View.Day ? " selected" : "") + (day == Today ? " today" : "") + (count == 0 ? " empty" : "");
+}

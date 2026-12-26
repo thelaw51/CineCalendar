@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "CineCalendar",
+  "short_name": "CineCalendar",
+  "description": "What's on at the cinema, by day",
+  "lang": "en-GB",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#211a33",
+  "theme_color": "#211a33",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

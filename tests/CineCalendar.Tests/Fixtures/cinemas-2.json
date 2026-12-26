@@ -1,0 +1,38 @@
+{
+ "meta": {
+  "per_page": 50,
+  "total_count": 5,
+  "next_cursor": null,
+  "data_as_of": {
+   "GB": "2026-12-26T22:01:59Z"
+  }
+ },
+ "data": [
+  {
+   "id": 98,
+   "chain": "cineworld",
+   "name": "Yeovil",
+   "address": "4 Example Road, Yeovil, AB4 5CD",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "link": "https://example.com/cinemas/98",
+   "google_place_id": null,
+   "closed": false,
+   "country": "GB",
+   "currency": "GBP"
+  },
+  {
+   "id": 26,
+   "chain": "cineworld",
+   "name": "St Example's",
+   "address": "5 Example Lane, St Example's, AB5 6CD",
+   "latitude": 51.0,
+   "longitude": -2.0,
+   "link": "https://example.com/cinemas/26",
+   "google_place_id": null,
+   "closed": false,
+   "country": "GB",
+   "currency": "GBP"
+  }
+ ]
+}

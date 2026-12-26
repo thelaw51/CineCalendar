@@ -1,0 +1,133 @@
+@page "/"
+@inject CinemaDirectory Cinemas
+@inject ListingsQuery Listings
+@inject SyncNotices Notices
+@inject UkClock Clock
+
+<PageTitle>CineCalendar</PageTitle>
+
+<PageHeader Title="CineCalendar">
+    <Actions>
+        <MudIconButton Icon="@Icons.Material.Rounded.Settings" Href="/settings" Color="Color.Inherit" Edge="Edge.End" aria-label="Settings" />
+    </Actions>
+</PageHeader>
+
+<main class="page calendar-page">
+    <div class="calendar-side">
+        <MudButton Href="/cinemas" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Place"
+                   EndIcon="@Icons.Material.Rounded.ExpandMore" Class="cinema-button">@(_cinema?.Name ?? "Choose a cinema")</MudButton>
+        @if (_notice is not null)
+        {
+            <Notice Value="_notice" />
+        }
+        <MonthCalendar View="_view" Today="_today" Counts="_counts" LastDay="_lastDay" />
+    </div>
+
+    <section id="films" class="films" aria-label="Films">
+        <div class="films-bar">
+            <MudText Typo="Typo.h2" Class="flex-grow-1">@(_view.Day is { } shown ? DayTitle(shown) : "Pick a day")</MudText>
+            <MudButton Href="@_view.EveningLink" Variant="@(_view.Evening ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" DropShadow="false"
+                       StartIcon="@(_view.Evening ? Icons.Material.Rounded.Check : null)" aria-label="@(_view.Evening ? "After 6pm only. Show all times" : "Show only after 6pm")">After 6pm</MudButton>
+        </div>
+
+        @if (_view.Day is { } day)
+        {
+            <nav class="day-links" aria-label="Days">
+                @if (day > _today)
+                {
+                    <MudButton Href="@_view.DayLink(day.AddDays(-1))" StartIcon="@Icons.Material.Rounded.ChevronLeft">@Display.ShortDay(day.AddDays(-1))</MudButton>
+                }
+                <MudButton Href="#calendar" Class="mx-auto" StartIcon="@Icons.Material.Rounded.CalendarMonth">Calendar</MudButton>
+                @if (day < _lastDay)
+                {
+                    <MudButton Href="@_view.DayLink(day.AddDays(1))" EndIcon="@Icons.Material.Rounded.ChevronRight">@Display.ShortDay(day.AddDays(1))</MudButton>
+                }
+            </nav>
+            @if (_films.Count == 0)
+            {
+                <MudText Class="mud-text-secondary empty-day">@EmptyText(day)</MudText>
+            }
+            @foreach (var film in _films)
+            {
+                <FilmCard Film="film" Now="Clock.UtcNow" />
+            }
+            @if (day >= _today.AddDays(PublishedAhead) && _cinema?.ListingsUpdatedAt is not null)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mt-2">Cineworld adds most films nearer the time, so expect more on this day.</MudText>
+            }
+        }
+        else
+        {
+            <MudText Class="mud-text-secondary empty-day">Tap a date to see its films.</MudText>
+            <MudButton Href="/" Variant="Variant.Outlined" Color="Color.Primary">Back to today</MudButton>
+        }
+
+        @if (_cinema?.ListingsUpdatedAt is { } updated)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary updated">Listings updated @Display.DayAndTime(updated, _today)</MudText>
+        }
+    </section>
+</main>
+
+@code {
+    /// <summary>Real listings were full for about 12 days and thin after that.</summary>
+    private const int PublishedAhead = 10;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    private string? Month { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Day { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Evening { get; set; }
+
+    private DateOnly _today;
+    private CalendarView _view = null!;
+    private Cinema? _cinema;
+    private SyncNotice? _notice;
+    private DateOnly? _lastDay;
+    private IReadOnlyDictionary<DateOnly, int> _counts = new Dictionary<DateOnly, int>();
+    private IReadOnlyList<FilmDay> _films = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var cancelled = HttpContext.RequestAborted;
+        _today = Clock.Today;
+        _view = CalendarView.Parse(Month, Day, Evening, _today);
+
+        var chosen = CinemaCookie.Read(HttpContext);
+        _cinema = await Cinemas.FindOrDefaultAsync(chosen, cancelled);
+        if (_cinema is not null)
+        {
+            await Cinemas.RecordViewAsync(_cinema.Id, cancelled);
+            _counts = await Listings.CountFilmsAsync(_cinema.Id, _view.Month, _view.Evening, cancelled);
+            _lastDay = await Listings.GetLastDayAsync(_cinema.Id, cancelled);
+            if (_view.Day is { } day)
+            {
+                _films = await Listings.GetDayAsync(_cinema.Id, day, _view.Evening, cancelled);
+            }
+
+            if (_cinema.Id == chosen)
+            {
+                CinemaCookie.Write(HttpContext, _cinema.Id);
+            }
+
+            // Again, because recording the view may have just made this cinema due for its first fetch.
+            _cinema = await Cinemas.FindOrDefaultAsync(chosen, cancelled);
+        }
+
+        _notice = await Notices.GetAsync(_cinema, cancelled);
+    }
+
+    private string DayTitle(DateOnly day) => day == _today ? $"Today, {Display.ShortDay(day)}" : Display.LongDay(day);
+
+    private string EmptyText(DateOnly day) =>
+        _cinema?.ListingsUpdatedAt is null ? "No listings yet."
+        : _view.Evening ? "Nothing starts after 6pm on this day."
+        : day == _today ? "Nothing more is showing today."
+        : "No films are listed for this day yet.";
+}
