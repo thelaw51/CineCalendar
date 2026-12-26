@@ -1,0 +1,21 @@
+@* The sticky bar at the top. Its padding keeps clear of the notch when the app runs full screen. *@
+<MudAppBar Fixed="false" Elevation="0" WrapContent="true" Class="page-header">
+    @if (BackHref is not null)
+    {
+        <MudIconButton Icon="@Icons.Material.Rounded.ArrowBack" Href="@BackHref" Color="Color.Inherit" Edge="Edge.Start" aria-label="Back to the calendar" />
+    }
+    <MudText Typo="Typo.h1" Class="flex-grow-1 page-title">@Title</MudText>
+    @Actions
+</MudAppBar>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>Full screen apps on iOS have no back button, so every page but the calendar sets this.</summary>
+    [Parameter]
+    public string? BackHref { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

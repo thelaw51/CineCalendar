@@ -1,0 +1,66 @@
+@page "/cinemas"
+@inject CinemaDirectory Directory
+@inject SyncNotices Notices
+
+<PageTitle>Choose a cinema</PageTitle>
+<PageHeader Title="Choose a cinema" BackHref="/" />
+
+<main class="page narrow">
+    <form method="get" action="/cinemas" role="search" class="search">
+        <input class="field" type="search" name="q" value="@Q" placeholder="Town, name or postcode" aria-label="Search cinemas" autocomplete="off" enterkeyhint="search" />
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false">Search</MudButton>
+    </form>
+
+    @if (_notice is not null)
+    {
+        <Notice Value="_notice" />
+    }
+    else if (_cinemas.Count == 0)
+    {
+        <MudText Class="mud-text-secondary my-4">No open Cineworld matches "@Q".</MudText>
+        <MudButton Href="/cinemas" Variant="Variant.Outlined" Color="Color.Primary">Show all cinemas</MudButton>
+    }
+    else
+    {
+        <form method="post" action="/cinemas/choose">
+            <AntiforgeryToken />
+            <MudPaper Elevation="0" Outlined="true" Class="cinema-list">
+                @foreach (var cinema in _cinemas)
+                {
+                    <button type="submit" name="id" value="@cinema.Id" class="cinema-row" aria-current="@(cinema.Id == _current ? "true" : null)">
+                        <span class="flex-grow-1">
+                            <MudText Typo="Typo.h3">@cinema.Name</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@cinema.Address</MudText>
+                        </span>
+                        @if (cinema.Id == _current)
+                        {
+                            <MudIcon Icon="@Icons.Material.Rounded.Check" Color="Color.Primary" />
+                        }
+                    </button>
+                }
+            </MudPaper>
+        </form>
+    }
+</main>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    private string? Q { get; set; }
+
+    private IReadOnlyList<Cinema> _cinemas = [];
+    private SyncNotice? _notice;
+    private int? _current;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var current = await Directory.FindOrDefaultAsync(CinemaCookie.Read(HttpContext), HttpContext.RequestAborted);
+        _current = current?.Id;
+        _cinemas = await Directory.SearchAsync(Q, HttpContext.RequestAborted);
+
+        // No cinemas at all means the list hasn't arrived, which needs explaining. A search with no match doesn't.
+        _notice = current is null && _cinemas.Count == 0 ? await Notices.GetAsync(null, HttpContext.RequestAborted) : null;
+    }
+}

@@ -1,0 +1,73 @@
+@* One film on one day: title, runtime and a button per showing. *@
+<MudPaper Elevation="0" Outlined="true" Class="film">
+    <div class="film-heading">
+        <MudText Typo="Typo.h3">@Film.Title</MudText>
+        @if (Film.RuntimeMinutes is { } minutes)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary film-runtime">@Display.Runtime(minutes)</MudText>
+        }
+    </div>
+    <div class="showings">
+        @foreach (var showing in Film.Showings)
+        {
+            var started = showing.StartsAt <= Now;
+            var link = started || showing.SoldOut ? null : showing.BookingLink;
+            if (link is null)
+            {
+                <div class="@("showing" + (started ? " started" : " unavailable"))">@Details(showing, started)</div>
+            }
+            else
+            {
+                <MudButton Href="@link" Target="_blank" Rel="noopener" Variant="Variant.Outlined" Color="Color.Primary" Class="showing"
+                           aria-label="@($"Book {Film.Title} at {Display.Time(showing.LocalTime)}")">@Details(showing, started)</MudButton>
+            }
+        }
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public FilmDay Film { get; set; } = null!;
+
+    /// <summary>The time now, in UTC, to tell which showings have started.</summary>
+    [Parameter, EditorRequired]
+    public DateTime Now { get; set; }
+
+    private static RenderFragment Details(Showing showing, bool started) =>
+        @<span class="showing-details">
+            <span class="showing-time">@Display.Time(showing.LocalTime)</span>
+            @if (showing.Auditorium is { } auditorium)
+            {
+                <span class="showing-note">@Display.Screen(auditorium)</span>
+            }
+            @if (Languages(showing) is { } languages)
+            {
+                <span class="showing-note">@languages</span>
+            }
+            @if (started)
+            {
+                <span class="showing-note">Started</span>
+            }
+            else if (showing.SoldOut)
+            {
+                <span class="showing-note sold-out">Sold out</span>
+            }
+        </span>;
+
+    /// <summary>"Hindi, English subtitles". English audio goes without saying.</summary>
+    private static string? Languages(Showing showing)
+    {
+        var parts = new List<string>();
+        if (showing.AudioLanguages.Count > 0 && !showing.AudioLanguages.Contains("eng"))
+        {
+            parts.Add(Display.LanguageNames(showing.AudioLanguages));
+        }
+
+        if (showing.SubtitleLanguages.Count > 0)
+        {
+            parts.Add($"{Display.LanguageNames(showing.SubtitleLanguages)} subtitles");
+        }
+
+        return parts.Count == 0 ? null : string.Join(", ", parts);
+    }
+}

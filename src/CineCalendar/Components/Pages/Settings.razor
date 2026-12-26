@@ -1,0 +1,149 @@
+@page "/settings"
+@using Microsoft.AspNetCore.Identity
+@inject SignInModes Modes
+@inject OidcOptions Oidc
+@inject RequestQuota Quota
+@inject UserManager<AppUser> Users
+@inject UserAdmin Admin
+@inject NavigationManager Navigation
+
+<PageTitle>Settings</PageTitle>
+<PageHeader Title="Settings" BackHref="/" />
+
+<main class="page narrow">
+    <MudPaper Elevation="0" Outlined="true" Class="panel">
+        <MudText Typo="Typo.h2" Class="mb-3">Signing in</MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="notice">@_error</MudAlert>
+        }
+        else if (Saved)
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="notice">Saved.</MudAlert>
+        }
+        <EditForm Model="Input" method="post" FormName="sign-in-mode" OnValidSubmit="SaveAsync">
+            <InputRadioGroup @bind-Value="Input.Mode">
+                <label class="choice">
+                    <InputRadio Value="SignInMode.PasswordOrExternal" />
+                    <span>
+                        <MudText>@(Oidc.IsConfigured ? $"Password or {Oidc.DisplayName}" : "Password")</MudText>
+                        @if (!Oidc.IsConfigured)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">To add @Oidc.DisplayName, see the README.</MudText>
+                        }
+                    </span>
+                </label>
+                @if (Oidc.IsConfigured)
+                {
+                    <label class="choice">
+                        <InputRadio Value="SignInMode.ExternalOnly" />
+                        <span>
+                            <MudText>@Oidc.DisplayName only</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Sign in with it once first, so you know it works.</MudText>
+                        </span>
+                    </label>
+                }
+                <label class="choice">
+                    <InputRadio Value="SignInMode.Off" />
+                    <span>
+                        <MudText>Off</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            For when Cloudflare Access asks for a login already. Anyone who can reach the app another way, such as on your home network, gets straight in.
+                        </MudText>
+                    </span>
+                </label>
+            </InputRadioGroup>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Class="mt-3">Save</MudButton>
+        </EditForm>
+    </MudPaper>
+
+    <MudPaper Elevation="0" Outlined="true" Class="panel">
+        <MudText Typo="Typo.h2" Class="mb-1">API requests</MudText>
+        <MudText>@_quota.Used of @RequestQuota.OwnLimit used in the last 7 days.</MudText>
+    </MudPaper>
+
+    @if (_signedInAs is not null)
+    {
+        <MudPaper Elevation="0" Outlined="true" Class="panel">
+            <MudText Class="mb-3 wrap-anywhere">Signed in as @_signedInAs</MudText>
+            <form method="post" @onsubmit="SignOutAsync" @formname="sign-out">
+                <AntiforgeryToken />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Color="Color.Primary">Sign out</MudButton>
+            </form>
+        </MudPaper>
+    }
+</main>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "sign-in-mode")]
+    private ModeInput Input { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    private bool Saved { get; set; }
+
+    [Inject]
+    private SignInManager<AppUser> SignIn { get; set; } = null!;
+
+    private QuotaStatus _quota = null!;
+    private string? _signedInAs;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new ModeInput { Mode = await Modes.GetAsync() };
+        _quota = await Quota.GetStatusAsync();
+        _signedInAs = HttpContext.User.Identity?.Name;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Enum.IsDefined(Input.Mode))
+        {
+            _error = "Choose one of the options.";
+            return;
+        }
+
+        var user = await Users.GetUserAsync(HttpContext.User);
+
+        // With sign-in off, anyone here could be anyone. Only an account that has used the provider proves it works.
+        if (Input.Mode == SignInMode.ExternalOnly
+            && (!Oidc.IsConfigured || user is null || !(await Users.GetLoginsAsync(user)).Any(l => l.LoginProvider == OidcOptions.Scheme)))
+        {
+            _error = $"Sign in with {Oidc.DisplayName} once first. Otherwise you could lock yourself out.";
+            return;
+        }
+
+        // Turning sign-in back on needs an account to exist, or nobody could get in.
+        if (Input.Mode == SignInMode.PasswordOrExternal && !Users.Users.Any())
+        {
+            _error = "Create an account first with the users add command.";
+            return;
+        }
+
+        var wasMode = await Modes.GetAsync();
+        await Modes.SaveAsync(Input.Mode);
+
+        // Passwords no longer count, so neither should sessions that one started. This browser stays signed in.
+        if (Input.Mode == SignInMode.ExternalOnly && wasMode != SignInMode.ExternalOnly)
+        {
+            await Admin.EndAllSessionsAsync();
+            await SignIn.RefreshSignInAsync(user!);
+        }
+
+        Navigation.NavigateTo("/settings?Saved=true");
+    }
+
+    private async Task SignOutAsync()
+    {
+        await SignIn.SignOutAsync();
+        Navigation.NavigateTo("/account/login");
+    }
+
+    private sealed class ModeInput
+    {
+        public SignInMode Mode { get; set; }
+    }
+}

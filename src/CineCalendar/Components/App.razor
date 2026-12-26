@@ -1,0 +1,28 @@
+@inject UkClock Clock
+
+@* Every page is plain HTML from the server. There is no blazor.web.js, so no connection to drop on a phone. *@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="@AppTheme.HeaderColour" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="CineCalendar" />
+    <base href="/" />
+    @* With credentials, so the manifest still loads when Cloudflare Access is in front. *@
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="stylesheet" href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <script src="@Assets["app.js"]" defer></script>
+    <HeadOutlet />
+</head>
+<body data-today="@Clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+    <Routes />
+</body>
+</html>

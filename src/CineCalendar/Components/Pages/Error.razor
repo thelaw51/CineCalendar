@@ -1,0 +1,10 @@
+@page "/error"
+@attribute [AllowAnonymous]
+
+<PageTitle>Something went wrong</PageTitle>
+<PageHeader Title="Something went wrong" BackHref="/" />
+
+<main class="page narrow">
+    <MudText Class="my-4">The app hit an unexpected error. Trying again may fix it.</MudText>
+    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false">Go to the calendar</MudButton>
+</main>

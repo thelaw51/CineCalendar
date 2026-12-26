@@ -1,0 +1,109 @@
+@page "/account/login"
+@attribute [AllowAnonymous]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<AppUser> SignInManager
+@inject SignInModes Modes
+@inject OidcOptions Oidc
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in</PageTitle>
+<PageHeader Title="CineCalendar" />
+
+<main class="page sign-in">
+    <MudText Typo="Typo.h2" Class="mb-3">Sign in</MudText>
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="notice">@_error</MudAlert>
+    }
+
+    @if (Oidc.IsConfigured)
+    {
+        <form method="post" action="/account/external">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrls.LocalOrHome(ReturnUrl)" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="@(_passwordAllowed ? Variant.Outlined : Variant.Filled)" DropShadow="false"
+                       Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Material.Rounded.Fingerprint">Continue with @Oidc.DisplayName</MudButton>
+        </form>
+    }
+
+    @if (_passwordAllowed)
+    {
+        <EditForm Model="Input" method="post" OnValidSubmit="SignInAsync" FormName="login">
+            <DataAnnotationsValidator />
+            <label class="field-label" for="email">Email</label>
+            <InputText id="email" type="email" class="field" @bind-Value="Input.Email" autocomplete="username" autocapitalize="none" />
+            <ValidationMessage For="() => Input.Email" />
+
+            <label class="field-label" for="password">Password</label>
+            <InputText id="password" type="password" class="field" @bind-Value="Input.Password" autocomplete="current-password" />
+            <ValidationMessage For="() => Input.Password" />
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" DropShadow="false" Class="mt-4">Sign in</MudButton>
+        </EditForm>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mt-3">You stay signed in on this device for @AccountSetup.StaySignedInFor.TotalDays days after your last visit.</MudText>
+    }
+</main>
+
+@code {
+    [SupplyParameterFromForm]
+    private LoginInput Input { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Problem { get; set; }
+
+    private bool _passwordAllowed;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        var mode = await Modes.GetAsync();
+        _passwordAllowed = mode == SignInMode.PasswordOrExternal;
+        _error = Problem switch
+        {
+            "external" => $"{Oidc.DisplayName} sign-in didn't finish. Try again.",
+            "no-account" => $"No account here matches that {Oidc.DisplayName} user's verified email.",
+            _ => null,
+        };
+        if (mode == SignInMode.Off)
+        {
+            Navigation.NavigateTo("/");
+        }
+    }
+
+    private async Task SignInAsync()
+    {
+        // Checked here too: hiding the form doesn't stop someone posting to it.
+        if (!_passwordAllowed)
+        {
+            return;
+        }
+
+        var result = await PasswordSignIn.SignInAsync(SignInManager, Input.Email, Input.Password, isPersistent: true);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo(ReturnUrls.LocalOrHome(ReturnUrl));
+            return;
+        }
+
+        // Otherwise the re-rendered form sends the password back in its value attribute.
+        Input.Password = "";
+
+        // One message for every failure, so it never says whether an email has an account.
+        _error = $"Email or password is incorrect. After {AccountSetup.MaxFailedAccessAttempts} wrong attempts in a row, " +
+            $"sign-in is blocked for {AccountSetup.LockoutDuration.TotalMinutes:0} minutes.";
+    }
+
+    private sealed class LoginInput
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = "";
+
+        [Required]
+        public string Password { get; set; } = "";
+    }
+}
