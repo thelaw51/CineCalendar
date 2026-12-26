@@ -6,6 +6,90 @@ It's a small self-hosted web app built for a phone's home screen. Listings come 
 
 .NET 11, Blazor static server rendering, MudBlazor, EF Core on SQLite. One container.
 
+## Setting it up on TrueNAS
+
+CineCalendar runs as a custom app on TrueNAS 24.10 or later, the versions whose apps use Docker. These steps are written for a person or a coding agent with a shell on the server. You don't need to clone or build anything. For other Docker hosts, see [Deploying with Portainer](#deploying-with-portainer).
+
+If you're an agent, ask the owner these first:
+
+- Which pool and dataset should hold the app? Look at where the other apps keep their data and suggest something like it.
+- Which hostname will it have, and does a Cloudflare Tunnel already run here?
+- Do they want Pocket ID now? It can wait.
+
+The owner should type the API token and the password themselves, so neither ends up in a chat log.
+
+1. Check that the host is `x86_64`, the only architecture the image is built for, that port 8095 is free, and that the image can be pulled. If the pull is denied, the first build on `main` hasn't finished or the package is still private on GitHub.
+
+   ```bash
+   uname -m
+   sudo ss -ltnp | grep ':8095 ' || echo "8095 is free"
+   sudo docker pull ghcr.io/thelaw51/cinecalendar:latest
+   ```
+
+2. Create a dataset in the TrueNAS web interface with the **Generic** preset, such as `tank/apps/cinecalendar`. Don't use the system disk, because updates replace it. Then set `APP` to the dataset's path and fill it. The container runs as UID 1654, not as TrueNAS's `apps` user, so it has to own the data folder:
+
+   ```bash
+   APP=/mnt/tank/apps/cinecalendar
+   sudo mkdir -p "$APP/data" && sudo chown -R 1654:1654 "$APP/data"
+   sudo curl -fsSL -o "$APP/docker-compose.yml" https://raw.githubusercontent.com/thelaw51/CineCalendar/main/docker-compose.yml
+   sudo sed -i "s|/path/to/cinecalendar/data|$APP/data|" "$APP/docker-compose.yml"
+   ```
+
+3. Create the settings file. Replace `cinema.example.com` with the real hostname and `192.168.1.10` with the server's LAN address. The app answers only the names listed here.
+
+   ```bash
+   printf '%s\n' 'CINECALENDAR_API_TOKEN=' 'CINECALENDAR_ALLOWED_HOSTS=cinema.example.com;localhost;192.168.1.10' | sudo sh -c 'umask 077; cat > "$1"' sh "$APP/.env"
+   ```
+
+   Then have the owner add the token after `CINECALENDAR_API_TOKEN=` with `sudo nano` and the full path of that file.
+
+4. Create the app. In the web interface, go to **Apps > Discover Apps**, open the three-dot menu and choose **Install via YAML**. Name it `cinecalendar` and paste this, with your own path:
+
+   ```yaml
+   include:
+     - /mnt/tank/apps/cinecalendar/docker-compose.yml
+   services: {}
+   ```
+
+   The included file reads the `.env` next to it, so the token never goes into the TrueNAS app settings. The same thing from a shell:
+
+   ```bash
+   sudo midclt call -j app.create "{\"custom_app\": true, \"app_name\": \"cinecalendar\", \"custom_compose_config\": {\"include\": [\"$APP/docker-compose.yml\"], \"services\": {}}}"
+   ```
+
+5. Check it. The health check should print `Healthy`.
+
+   ```bash
+   curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8095/health
+   sudo docker logs cinecalendar
+   ```
+
+   Within a minute the log should say `Cinema list updated` and `Listings updated for Weston Supermare`. If it doesn't, see [Troubleshooting](#troubleshooting). Don't delete the data folder to start again. It holds the count of API requests used this week.
+
+6. Have the owner create their account in their own terminal. The command asks for a password of at least 12 characters, so it needs a real one:
+
+   ```bash
+   sudo docker exec -it cinecalendar entrypoint.sh users add you@example.com
+   ```
+
+7. Follow [Cloudflare Tunnel](#cloudflare-tunnel). If cloudflared runs as an app or container, `localhost` there means its own container, so point the tunnel at the server's LAN address.
+
+8. Open the hostname, sign in, and check that today's films appear. Leave sign-in on. Only the owner should turn it off, after reading [Cloudflare Access](#cloudflare-access).
+
+After changing `.env`, apply it with `sudo midclt call -j app.redeploy cinecalendar`. Restarting the container isn't enough, because it keeps the old values.
+
+To update, take a snapshot of the dataset, then run `sudo midclt call -j app.pull_images cinecalendar '{"redeploy": true}'`. Migrations run at startup and only go forwards. The data folder also holds the keys that sign the login cookie, so treat backups as secrets.
+
+### Troubleshooting
+
+| What you see | Cause |
+|---|---|
+| `400 Bad Request` | The hostname isn't in `CINECALENDAR_ALLOWED_HOSTS`. Names are separated by semicolons, with no port. |
+| The app keeps restarting and the log says `unable to open database file` | UID 1654 can't write to the data folder. Repeat the `chown`, and check that the dataset's ACL doesn't block it. |
+| TrueNAS says `Failed 'up' action` | `/var/log/app_lifecycle.log` has the reason. |
+| No `Listings updated` line and no error | The token is missing. The app's main page says so once you sign in. |
+| `Listings update failed` | The log line has the reason. The app retries by itself after an hour. After correcting a token, redeploy, and it tries at once. |
+
 ## Deploying with Portainer
 
 You need a free API token from [showtimes-api.com](https://showtimes-api.com). The free plan is for personal, non-commercial use.
