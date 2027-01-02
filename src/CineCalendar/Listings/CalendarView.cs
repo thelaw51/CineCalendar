@@ -26,8 +26,11 @@ public sealed record CalendarView(DateOnly Month, DateOnly? Day, bool Evening)
         return new CalendarView(shown, selected ?? (shown == thisMonth ? today : null), evening == "1");
     }
 
-    /// <summary>Jumps to the film list, so a tap on a day doesn't need a scroll.</summary>
-    public string DayLink(DateOnly day) => $"/?day={day:yyyy-MM-dd}{EveningPart}#films";
+    /// <summary>For the dates in the calendar. Opens at the top of the page, so the calendar stays in view.</summary>
+    public string DayLink(DateOnly day) => $"/?day={day:yyyy-MM-dd}{EveningPart}";
+
+    /// <summary>For the previous and next day links above the films. Stays at the film list.</summary>
+    public string DayFilmsLink(DateOnly day) => DayLink(day) + "#films";
 
     public string MonthLink(int offset) => $"/?month={Month.AddMonths(offset):yyyy-MM}{EveningPart}";
 

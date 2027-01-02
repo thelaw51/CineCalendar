@@ -35,12 +35,12 @@
             <nav class="day-links" aria-label="Days">
                 @if (day > _today)
                 {
-                    <MudButton Href="@_view.DayLink(day.AddDays(-1))" StartIcon="@Icons.Material.Rounded.ChevronLeft">@Display.ShortDay(day.AddDays(-1))</MudButton>
+                    <MudButton Href="@_view.DayFilmsLink(day.AddDays(-1))" StartIcon="@Icons.Material.Rounded.ChevronLeft">@Display.ShortDay(day.AddDays(-1))</MudButton>
                 }
                 <MudButton Href="#calendar" Class="mx-auto" StartIcon="@Icons.Material.Rounded.CalendarMonth">Calendar</MudButton>
                 @if (day < _lastDay)
                 {
-                    <MudButton Href="@_view.DayLink(day.AddDays(1))" EndIcon="@Icons.Material.Rounded.ChevronRight">@Display.ShortDay(day.AddDays(1))</MudButton>
+                    <MudButton Href="@_view.DayFilmsLink(day.AddDays(1))" EndIcon="@Icons.Material.Rounded.ChevronRight">@Display.ShortDay(day.AddDays(1))</MudButton>
                 }
             </nav>
             @if (_films.Count == 0)
